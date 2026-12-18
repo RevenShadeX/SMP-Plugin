@@ -19,13 +19,6 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
-import org.bukkit.Material;
-import org.bukkit.inventory.Inventory;
-import org.bukkit.inventory.InventoryHolder;
-import org.bukkit.inventory.ItemStack;
-import org.bukkit.inventory.meta.ItemMeta;
-import org.bukkit.event.inventory.InventoryClickEvent;
-import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -37,18 +30,6 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class SMPPlugin extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
-    private static final class HomeMenuHolder implements InventoryHolder {
-        private final UUID owner;
-        private final String screen;
-        private final String homeName;
-        private final Map<Integer, String> homeSlots = new HashMap<>();
-        private Inventory inventory;
-        private HomeMenuHolder(UUID owner, String screen, String homeName) {
-            this.owner = owner; this.screen = screen; this.homeName = homeName;
-        }
-        @Override public Inventory getInventory() { return inventory; }
-    }
-
     private final Map<UUID, Map<String, Location>> homes = new HashMap<>();
     private final Map<UUID, Long> combat = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastTeleport = new HashMap<>();
@@ -185,42 +166,34 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
                 .build();
     }
 
-    private ItemStack menuItem(Material material, String name, String... lore) {
-        ItemStack item = new ItemStack(material);
-        ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(name.replaceAll("§[0-9a-fk-or]", ""), NamedTextColor.WHITE));
-        if (lore.length > 0) meta.lore(Arrays.stream(lore)
-                .map(line -> Component.text(line.replaceAll("§[0-9a-fk-or]", ""), NamedTextColor.GRAY)).toList());
-        item.setItemMeta(meta);
-        return item;
-    }
-
     private void showHomes(Player p) {
         Map<String, Location> map = homes.getOrDefault(p.getUniqueId(), Map.of());
         int limit = getConfig().getInt("homes.max-per-player", 5);
-        HomeMenuHolder holder = new HomeMenuHolder(p.getUniqueId(), "list", null);
-        Inventory inv = Bukkit.createInventory(holder, 54,
-                Component.text("Your Homes (" + map.size() + "/" + limit + ")", NamedTextColor.DARK_RED));
-        holder.inventory = inv;
-        ItemStack filler = menuItem(Material.GRAY_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
-
-        int[] slots = {10, 12, 14, 16, 28, 30, 32, 34, 19, 25};
-        int index = 0;
-        for (String name : map.keySet().stream().sorted().toList()) {
-            if (index >= slots.length) break;
-            int slot = slots[index++];
-            Location loc = map.get(name);
-            inv.setItem(slot, menuItem(Material.RED_BED, "§c" + name,
-                    "§7World: " + loc.getWorld().getName(),
-                    "§7X: " + loc.getBlockX() + "  Y: " + loc.getBlockY() + "  Z: " + loc.getBlockZ(),
-                    "§aLeft-click: Teleport",
-                    "§eRight-click: Manage this home"));
-            holder.homeSlots.put(slot, name);
+        List<DialogBody> body = new ArrayList<>();
+        body.add(DialogBody.plainMessage(Component.text(
+                "Saved homes: " + map.size() + "/" + limit + "\nChoose Teleport to travel or Manage to rename/delete a home.",
+                NamedTextColor.GRAY)));
+        if (map.isEmpty()) {
+            body.add(DialogBody.plainMessage(Component.text("You have no homes yet. Use Create Home to save your current location.", NamedTextColor.YELLOW)));
+        } else {
+            for (String name : map.keySet().stream().sorted().toList()) {
+                Location loc = map.get(name);
+                String details = loc.getWorld().getName() + "  X:" + loc.getBlockX() + " Y:" + loc.getBlockY() + " Z:" + loc.getBlockZ();
+                body.add(DialogBody.plainMessage(Component.text(name + "  •  " + details, NamedTextColor.WHITE)));
+            }
         }
-        inv.setItem(49, menuItem(Material.EMERALD, "§aCreate Home", "§7Save your current location.", "§eClick to enter a home name."));
-        inv.setItem(45, menuItem(Material.BARRIER, "§cClose"));
-        p.openInventory(inv);
+        List<ActionButton> buttons = new ArrayList<>();
+        for (String name : map.keySet().stream().sorted().toList()) {
+            buttons.add(dialogButton("Teleport: " + name, "home " + name, "Teleport to " + name + "."));
+            buttons.add(dialogButton("Manage: " + name, "home manage " + name, "Rename or delete " + name + "."));
+        }
+        buttons.add(dialogButton("Create Home", "sethome", "Save your current location as a new home."));
+        buttons.add(dialogButton("Close", "homes", "Close this menu."));
+        Dialog dialog = Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(Component.text("Your Homes", NamedTextColor.DARK_RED))
+                        .body(body).canCloseWithEscape(true).build())
+                .type(DialogType.multiAction(buttons, null, 2)));
+        p.showDialog(dialog);
     }
 
     private void showSetHomeDialog(Player p) {
@@ -246,15 +219,24 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
     }
 
     private void showHomeManagement(Player p, String homeName) {
-        HomeMenuHolder holder = new HomeMenuHolder(p.getUniqueId(), "manage", homeName);
-        Inventory inv = Bukkit.createInventory(holder, 27, Component.text("Manage: " + homeName, NamedTextColor.DARK_RED));
-        holder.inventory = inv;
-        ItemStack filler = menuItem(Material.BLACK_STAINED_GLASS_PANE, " ");
-        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
-        inv.setItem(11, menuItem(Material.NAME_TAG, "§eRename Home", "§7Change this home's name."));
-        inv.setItem(15, menuItem(Material.BARRIER, "§cDelete Home", "§7Permanently remove this home."));
-        inv.setItem(22, menuItem(Material.ARROW, "§fBack to Homes"));
-        p.openInventory(inv);
+        Map<String, Location> map = homes.get(p.getUniqueId());
+        if (map == null || !map.containsKey(homeName)) {
+            send(p, "&cHome not found.");
+            showHomes(p);
+            return;
+        }
+        List<ActionButton> buttons = List.of(
+                dialogButton("Rename Home", "home renameprompt " + homeName, "Change this home's name."),
+                dialogButton("Delete Home", "home deleteconfirm " + homeName, "Permanently delete this home."),
+                dialogButton("Back to Homes", "homes", "Return to your saved homes.")
+        );
+        Dialog dialog = Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(Component.text("Manage Home: " + homeName, NamedTextColor.DARK_RED))
+                        .body(List.of(DialogBody.plainMessage(Component.text(
+                                "Choose an action for '" + homeName + "'.", NamedTextColor.GRAY))))
+                        .canCloseWithEscape(true).build())
+                .type(DialogType.multiAction(buttons, null, 2)));
+        p.showDialog(dialog);
     }
 
     private void showDeleteConfirmation(Player p, String homeName) {
@@ -266,32 +248,6 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
                         dialogButton("Delete Home", "home delete " + homeName, "Permanently delete this home."),
                         dialogButton("Cancel", "homes", "Keep this home."))));
         p.showDialog(dialog);
-    }
-
-    @EventHandler
-    public void onHomeMenuClick(InventoryClickEvent event) {
-        if (!(event.getWhoClicked() instanceof Player p)) return;
-        if (!(event.getView().getTopInventory().getHolder() instanceof HomeMenuHolder holder)) return;
-        event.setCancelled(true);
-        if (!holder.owner.equals(p.getUniqueId()) || event.getClickedInventory() != event.getView().getTopInventory()) return;
-        int slot = event.getRawSlot();
-        if (holder.screen.equals("list")) {
-            if (slot == 49) { showSetHomeDialog(p); return; }
-            if (slot == 45) { p.closeInventory(); return; }
-            String name = holder.homeSlots.get(slot);
-            if (name == null) return;
-            if (event.getClick() == ClickType.LEFT) {
-                Location loc = homes.getOrDefault(p.getUniqueId(), Map.of()).get(name);
-                if (loc == null) { send(p, "&cThat home no longer exists."); showHomes(p); }
-                else { p.closeInventory(); teleport(p, loc, "&aTeleported to home '" + name + "'."); }
-            } else if (event.getClick() == ClickType.RIGHT) {
-                showHomeManagement(p, name);
-            }
-        } else if (holder.screen.equals("manage")) {
-            if (slot == 11) showRenameDialog(p, holder.homeName);
-            else if (slot == 15) showDeleteConfirmation(p, holder.homeName);
-            else if (slot == 22) showHomes(p);
-        }
     }
 
     private void showTeleportRequest(Player target, Player requester, boolean here) {
@@ -333,6 +289,19 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
             }
             case "home" -> {
                 if (args.length == 0) { showHomes(p); break; }
+                if (args[0].equalsIgnoreCase("manage") && args.length == 2) {
+                    showHomeManagement(p, args[1].toLowerCase(Locale.ROOT)); break;
+                }
+                if (args[0].equalsIgnoreCase("renameprompt") && args.length == 2) {
+                    String targetHome = args[1].toLowerCase(Locale.ROOT);
+                    if (!homes.getOrDefault(p.getUniqueId(), Map.of()).containsKey(targetHome)) { send(p, "&cHome not found."); break; }
+                    showRenameDialog(p, targetHome); break;
+                }
+                if (args[0].equalsIgnoreCase("deleteconfirm") && args.length == 2) {
+                    String targetHome = args[1].toLowerCase(Locale.ROOT);
+                    if (!homes.getOrDefault(p.getUniqueId(), Map.of()).containsKey(targetHome)) { send(p, "&cHome not found."); break; }
+                    showDeleteConfirmation(p, targetHome); break;
+                }
                 if (args[0].equalsIgnoreCase("rename") && args.length >= 3) {
                     Map<String, Location> map = homes.get(p.getUniqueId()); String old = args[1].toLowerCase(Locale.ROOT), next = args[2].toLowerCase(Locale.ROOT);
                     if (map == null || !map.containsKey(old) || !validName(next) || map.containsKey(next)) { send(p, "&cCannot rename that home. Check the names."); break; }
