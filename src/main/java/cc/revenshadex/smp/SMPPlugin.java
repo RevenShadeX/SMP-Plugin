@@ -177,9 +177,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
             body.add(DialogBody.plainMessage(Component.text("You have no homes yet. Use Create Home to save your current location.", NamedTextColor.YELLOW)));
         } else {
             for (String name : map.keySet().stream().sorted().toList()) {
-                Location loc = map.get(name);
-                String details = loc.getWorld().getName() + "  X:" + loc.getBlockX() + " Y:" + loc.getBlockY() + " Z:" + loc.getBlockZ();
-                body.add(DialogBody.plainMessage(Component.text(name + "  •  " + details, NamedTextColor.WHITE)));
+                body.add(DialogBody.plainMessage(Component.text("⌂  " + name, NamedTextColor.WHITE)));
             }
         }
         List<ActionButton> buttons = new ArrayList<>();
