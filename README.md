@@ -3,9 +3,9 @@
 A lightweight Paper plugin targeting Minecraft 1.21.11 (Java 21).
 
 ## Features
-- Native Minecraft text-dialog home list with clearly labelled Teleport and Manage buttons for each saved home.
+- Native Minecraft text-dialog home list with one clearly labelled button per saved home.
 - `/sethome` opens a name-entry dialog with a Create Home button; the homes menu also has a Create Home button.
-- Each Manage button opens a separate text dialog with Rename Home, Delete Home, and Back buttons. Rename uses a name-entry dialog and delete asks for confirmation.
+- Selecting a home opens a separate text dialog with Teleport, Rename Home, Delete Home, and Back buttons. Rename uses a name-entry dialog and delete asks for confirmation.
 - Persistent homes saved by player UUID.
 - Player teleport requests with native Accept/Deny dialog buttons.
 - Spawn, back, and configurable teleport delay/cooldown.
@@ -15,7 +15,7 @@ A lightweight Paper plugin targeting Minecraft 1.21.11 (Java 21).
 ## Commands
 | Command | Description |
 |---|---|
-| `/homes` | Open the native text dialog listing your homes with Teleport and Manage buttons |
+| `/homes` | Open the native text dialog listing your homes; select a home to view its actions |
 | `/sethome [name]` | Open the create-home dialog, or save a named home directly |
 | `/home <name>` | Teleport directly to the named home |
 | `/home rename <old> <new>` | Rename a home |
