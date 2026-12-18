@@ -162,7 +162,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
     private void showHomes(Player p) {
         Map<String, Location> map = homes.getOrDefault(p.getUniqueId(), Map.of());
         send(p, "&6&lYour Homes &8(" + map.size() + "/" + getConfig().getInt("homes.max-per-player", 5) + ")");
-        p.sendMessage(button("＋ Create home", "/sethome", NamedTextColor.GREEN, "Create a home at your current location"));
+        p.sendMessage(Component.text("[＋ Create home]", NamedTextColor.GREEN, TextDecoration.BOLD).clickEvent(ClickEvent.suggestCommand("/sethome ")).hoverEvent(HoverEvent.showText(Component.text("Click, then enter a home name"))));
         if (map.isEmpty()) { send(p, "&7No homes saved yet."); return; }
         for (var entry : map.entrySet()) {
             String name = entry.getKey();
