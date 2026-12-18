@@ -19,6 +19,13 @@ import org.bukkit.configuration.file.YamlConfiguration;
 import org.bukkit.entity.Player;
 import org.bukkit.event.EventHandler;
 import org.bukkit.event.Listener;
+import org.bukkit.Material;
+import org.bukkit.inventory.Inventory;
+import org.bukkit.inventory.InventoryHolder;
+import org.bukkit.inventory.ItemStack;
+import org.bukkit.inventory.meta.ItemMeta;
+import org.bukkit.event.inventory.InventoryClickEvent;
+import org.bukkit.event.inventory.ClickType;
 import org.bukkit.event.entity.EntityDamageByEntityEvent;
 import org.bukkit.event.player.PlayerQuitEvent;
 import org.bukkit.plugin.java.JavaPlugin;
@@ -30,6 +37,18 @@ import java.util.*;
 import java.util.concurrent.ConcurrentHashMap;
 
 public final class SMPPlugin extends JavaPlugin implements Listener, CommandExecutor, TabCompleter {
+    private static final class HomeMenuHolder implements InventoryHolder {
+        private final UUID owner;
+        private final String screen;
+        private final String homeName;
+        private final Map<Integer, String> homeSlots = new HashMap<>();
+        private Inventory inventory;
+        private HomeMenuHolder(UUID owner, String screen, String homeName) {
+            this.owner = owner; this.screen = screen; this.homeName = homeName;
+        }
+        @Override public Inventory getInventory() { return inventory; }
+    }
+
     private final Map<UUID, Map<String, Location>> homes = new HashMap<>();
     private final Map<UUID, Long> combat = new ConcurrentHashMap<>();
     private final Map<UUID, Long> lastTeleport = new HashMap<>();
@@ -166,35 +185,112 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
                 .build();
     }
 
+    private ItemStack menuItem(Material material, String name, String... lore) {
+        ItemStack item = new ItemStack(material);
+        ItemMeta meta = item.getItemMeta();
+        meta.displayName(Component.text(name, NamedTextColor.WHITE));
+        if (lore.length > 0) meta.lore(Arrays.stream(lore).map(line -> Component.text(line, NamedTextColor.GRAY)).toList());
+        item.setItemMeta(meta);
+        return item;
+    }
+
     private void showHomes(Player p) {
         Map<String, Location> map = homes.getOrDefault(p.getUniqueId(), Map.of());
         int limit = getConfig().getInt("homes.max-per-player", 5);
+        HomeMenuHolder holder = new HomeMenuHolder(p.getUniqueId(), "list", null);
+        Inventory inv = Bukkit.createInventory(holder, 54,
+                Component.text("Your Homes (" + map.size() + "/" + limit + ")", NamedTextColor.DARK_RED));
+        holder.inventory = inv;
+        ItemStack filler = menuItem(Material.GRAY_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
 
-        List<DialogInput> inputs = List.of(
-                DialogInput.text("new_home", 200, Component.text("New home name"), false, "", 20, null),
-                DialogInput.text("rename_to", 200, Component.text("Rename selected home to"), false, "", 20, null)
-        );
-
-        List<ActionButton> buttons = new ArrayList<>();
-        buttons.add(dialogButton("＋ Create Home", "sethome $(new_home)", "Save your current location as a home."));
+        int[] slots = {10, 12, 14, 16, 28, 30, 32, 34, 19, 25};
+        int index = 0;
         for (String name : map.keySet().stream().sorted().toList()) {
-            buttons.add(dialogButton("⌂ " + name, "home " + name, "Teleport to " + name));
-            buttons.add(dialogButton("Rename: " + name, "home rename " + name + " $(rename_to)", "Rename this home using the field above."));
-            buttons.add(dialogButton("Delete: " + name, "home delete " + name, "Permanently delete this home."));
+            if (index >= slots.length) break;
+            int slot = slots[index++];
+            Location loc = map.get(name);
+            inv.setItem(slot, menuItem(Material.RED_BED, "§c" + name,
+                    "§7World: " + loc.getWorld().getName(),
+                    "§7X: " + loc.getBlockX() + "  Y: " + loc.getBlockY() + "  Z: " + loc.getBlockZ(),
+                    "§aLeft-click: Teleport",
+                    "§eRight-click: Manage this home"));
+            holder.homeSlots.put(slot, name);
         }
+        inv.setItem(49, menuItem(Material.EMERALD, "§aCreate Home", "§7Save your current location.", "§eClick to enter a home name."));
+        inv.setItem(45, menuItem(Material.BARRIER, "§cClose"));
+        p.openInventory(inv);
+    }
 
+    private void showSetHomeDialog(Player p) {
+        DialogInput input = DialogInput.text("new_home", 200, Component.text("Home name"), false, "", 20, null);
+        ActionButton create = dialogButton("Create Home", "sethome $(new_home)", "Save your current location with this name.");
         Dialog dialog = Dialog.create(builder -> builder.empty()
-                .base(DialogBase.builder(Component.text("SMP • Home Manager", NamedTextColor.DARK_RED))
-                        .body(List.of(DialogBody.plainMessage(Component.text(
-                                "Manage your saved locations. Homes: " + map.size() + "/" + limit,
-                                NamedTextColor.GRAY
-                        ))))
-                        .inputs(inputs)
-                        .canCloseWithEscape(true)
-                        .build())
-                .type(DialogType.multiAction(buttons, null, 2))
-        );
+                .base(DialogBase.builder(Component.text("Create a Home", NamedTextColor.DARK_RED))
+                        .body(List.of(DialogBody.plainMessage(Component.text("Enter a name (1-20 letters, numbers, _ or -).", NamedTextColor.GRAY))))
+                        .inputs(List.of(input)).canCloseWithEscape(true).build())
+                .type(DialogType.confirmation(create, dialogButton("Cancel", "homes", "Return to your homes."))));
         p.showDialog(dialog);
+    }
+
+    private void showRenameDialog(Player p, String homeName) {
+        DialogInput input = DialogInput.text("rename_to", 200, Component.text("New home name"), false, homeName, 20, null);
+        ActionButton rename = dialogButton("Save Name", "home rename " + homeName + " $(rename_to)", "Save the new home name.");
+        Dialog dialog = Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(Component.text("Rename " + homeName, NamedTextColor.DARK_RED))
+                        .body(List.of(DialogBody.plainMessage(Component.text("Enter the new name for this home.", NamedTextColor.GRAY))))
+                        .inputs(List.of(input)).canCloseWithEscape(true).build())
+                .type(DialogType.confirmation(rename, dialogButton("Cancel", "homes", "Return to your homes."))));
+        p.showDialog(dialog);
+    }
+
+    private void showHomeManagement(Player p, String homeName) {
+        HomeMenuHolder holder = new HomeMenuHolder(p.getUniqueId(), "manage", homeName);
+        Inventory inv = Bukkit.createInventory(holder, 27, Component.text("Manage: " + homeName, NamedTextColor.DARK_RED));
+        holder.inventory = inv;
+        ItemStack filler = menuItem(Material.BLACK_STAINED_GLASS_PANE, " ");
+        for (int i = 0; i < inv.getSize(); i++) inv.setItem(i, filler);
+        inv.setItem(11, menuItem(Material.NAME_TAG, "§eRename Home", "§7Change this home's name."));
+        inv.setItem(15, menuItem(Material.BARRIER, "§cDelete Home", "§7Permanently remove this home."));
+        inv.setItem(22, menuItem(Material.ARROW, "§fBack to Homes"));
+        p.openInventory(inv);
+    }
+
+    private void showDeleteConfirmation(Player p, String homeName) {
+        Dialog dialog = Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(Component.text("Delete " + homeName + "?", NamedTextColor.DARK_RED))
+                        .body(List.of(DialogBody.plainMessage(Component.text("This permanently deletes this saved home.", NamedTextColor.GRAY))))
+                        .canCloseWithEscape(true).build())
+                .type(DialogType.confirmation(
+                        dialogButton("Delete Home", "home delete " + homeName, "Permanently delete this home."),
+                        dialogButton("Cancel", "homes", "Keep this home."))));
+        p.showDialog(dialog);
+    }
+
+    @EventHandler
+    public void onHomeMenuClick(InventoryClickEvent event) {
+        if (!(event.getWhoClicked() instanceof Player p)) return;
+        if (!(event.getView().getTopInventory().getHolder() instanceof HomeMenuHolder holder)) return;
+        event.setCancelled(true);
+        if (!holder.owner.equals(p.getUniqueId()) || event.getClickedInventory() != event.getView().getTopInventory()) return;
+        int slot = event.getRawSlot();
+        if (holder.screen.equals("list")) {
+            if (slot == 49) { showSetHomeDialog(p); return; }
+            if (slot == 45) { p.closeInventory(); return; }
+            String name = holder.homeSlots.get(slot);
+            if (name == null) return;
+            if (event.getClick() == ClickType.LEFT) {
+                Location loc = homes.getOrDefault(p.getUniqueId(), Map.of()).get(name);
+                if (loc == null) { send(p, "&cThat home no longer exists."); showHomes(p); }
+                else { p.closeInventory(); teleport(p, loc, "&aTeleported to home '" + name + "'."); }
+            } else if (event.getClick() == ClickType.RIGHT) {
+                showHomeManagement(p, name);
+            }
+        } else if (holder.screen.equals("manage")) {
+            if (slot == 11) showRenameDialog(p, holder.homeName);
+            else if (slot == 15) showDeleteConfirmation(p, holder.homeName);
+            else if (slot == 22) showHomes(p);
+        }
     }
 
     private void showTeleportRequest(Player target, Player requester, boolean here) {
@@ -224,12 +320,14 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
             case "homes" -> showHomes(p);
             case "sethome" -> {
                 if (!p.hasPermission("smp.homes")) { send(p, "&cNo permission."); break; }
-                String name = args.length == 0 ? getConfig().getString("homes.default-name", "home") : args[0];
+                if (args.length == 0) { showSetHomeDialog(p); break; }
+                String name = args[0];
                 if (!validName(name)) { send(p, "&cName must be 1-20 letters, numbers, _ or -."); break; }
                 Map<String, Location> map = homes.computeIfAbsent(p.getUniqueId(), k -> new HashMap<>());
                 name = name.toLowerCase(Locale.ROOT);
                 if (!map.containsKey(name) && map.size() >= getConfig().getInt("homes.max-per-player", 5) && !p.hasPermission("smp.admin")) { send(p, "&cYou have reached your home limit."); break; }
-                map.put(name, p.getLocation().clone()); saveHomes(); send(p, "&aHome '" + name + "' saved.");
+                if (map.containsKey(name)) { send(p, "&cA home with that name already exists."); break; }
+                map.put(name, p.getLocation().clone()); saveHomes(); send(p, "&aHome '" + name + "' created.");
                 showHomes(p);
             }
             case "home" -> {
