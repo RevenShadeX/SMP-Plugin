@@ -222,7 +222,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
                 if (target == null || target.equals(p)) { send(p, "&cPlayer not found."); break; }
                 requests.put(target.getUniqueId(), new TeleportRequest(p.getUniqueId(), c.equals("tpahere"), System.currentTimeMillis()));
                 send(p, "&aTeleport request sent to " + target.getName() + ".");
-                target.sendMessage(Component.text(p.getName() + (c.equals("tpa") ? " wants to teleport to you. " : " wants you to teleport to them. "), NamedTextColor.YELLOW)
+                target.sendMessage(Component.text(p.getName() + (!c.equals("tpahere") ? " wants to teleport to you. " : " wants you to teleport to them. "), NamedTextColor.YELLOW)
                         .append(button("Accept", "/tpaccept " + p.getName(), NamedTextColor.GREEN, "Accept request"))
                         .append(Component.text(" "))
                         .append(button("Deny", "/tpdeny " + p.getName(), NamedTextColor.RED, "Deny request")));
