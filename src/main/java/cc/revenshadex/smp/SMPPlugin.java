@@ -241,7 +241,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
                 name = name.toLowerCase(Locale.ROOT);
                 if (!map.containsKey(name) && map.size() >= getConfig().getInt("homes.max-per-player", 5) && !p.hasPermission("smp.admin")) { send(p, "&cYou have reached your home limit."); break; }
                 map.put(name, p.getLocation().clone()); saveHomes(); send(p, "&aHome '" + name + "' saved.");
-                p.sendMessage(button("Open home manager", "/homes", NamedTextColor.YELLOW, "Manage your homes"));
+                showHomes(p);
             }
             case "home" -> {
                 if (args.length == 0) { showHomes(p); break; }
