@@ -3,10 +3,10 @@
 A lightweight Paper plugin targeting Minecraft 1.21.11 (Java 21).
 
 ## Features
-- Clickable chat home manager: teleport, rename, and delete homes.
+- Native Minecraft dialog home manager: teleport, rename, and delete homes using real in-game GUI buttons.
 - Create and rename buttons prefill commands; players only type the requested home name.
 - Persistent homes saved by player UUID.
-- Player teleport requests with clickable Accept/Deny buttons.
+- Player teleport requests with native Accept/Deny dialog buttons.
 - Spawn, back, and configurable teleport delay/cooldown.
 - PvP combat tagging blocks teleport commands while tagged.
 - No Vault or other plugin dependency.
@@ -34,6 +34,9 @@ A lightweight Paper plugin targeting Minecraft 1.21.11 (Java 21).
 
 ## Configuration
 Edit `plugins/SMP-Plugin/config.yml` to change home limits, teleport delay/cooldown, request expiry, and combat-tag duration.
+
+## GUI compatibility
+The home manager and teleport request screens use Paper's native Dialog API (Minecraft 1.21.6+). On the target Paper 1.21.11 server, players must join with Minecraft Java 1.21.6 or newer to receive these native dialogs. No client mod, resource pack, Vault, or extra plugin is required.
 
 ## Build
 Run `mvn clean package` with Java 21. GitHub Actions also builds the JAR on pushes to `main`; download the `SMP-Plugin` artifact from the Actions run.
