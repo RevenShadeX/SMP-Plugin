@@ -188,8 +188,9 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
     private ItemStack menuItem(Material material, String name, String... lore) {
         ItemStack item = new ItemStack(material);
         ItemMeta meta = item.getItemMeta();
-        meta.displayName(Component.text(name, NamedTextColor.WHITE));
-        if (lore.length > 0) meta.lore(Arrays.stream(lore).map(line -> Component.text(line, NamedTextColor.GRAY)).toList());
+        meta.displayName(Component.text(name.replaceAll("§[0-9a-fk-or]", ""), NamedTextColor.WHITE));
+        if (lore.length > 0) meta.lore(Arrays.stream(lore)
+                .map(line -> Component.text(line.replaceAll("§[0-9a-fk-or]", ""), NamedTextColor.GRAY)).toList());
         item.setItemMeta(meta);
         return item;
     }
