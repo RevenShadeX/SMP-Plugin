@@ -188,7 +188,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
             buttons.add(dialogButton("Manage: " + name, "home manage " + name, "Rename or delete " + name + "."));
         }
         buttons.add(dialogButton("Create Home", "sethome", "Save your current location as a new home."));
-        buttons.add(dialogButton("Close", "homes", "Close this menu."));
+        buttons.add(dialogButton("Close", "home close", "Close this menu."));
         Dialog dialog = Dialog.create(builder -> builder.empty()
                 .base(DialogBase.builder(Component.text("Your Homes", NamedTextColor.DARK_RED))
                         .body(body).canCloseWithEscape(true).build())
@@ -288,6 +288,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
                 showHomes(p);
             }
             case "home" -> {
+                if (args.length > 0 && args[0].equalsIgnoreCase("close")) break;
                 if (args.length == 0) { showHomes(p); break; }
                 if (args[0].equalsIgnoreCase("manage") && args.length == 2) {
                     showHomeManagement(p, args[1].toLowerCase(Locale.ROOT)); break;
