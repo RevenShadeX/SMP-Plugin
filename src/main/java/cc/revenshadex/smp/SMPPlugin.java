@@ -41,7 +41,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
         loadHomes();
         loadSpawn();
         Bukkit.getPluginManager().registerEvents(this, this);
-        for (String name : List.of("homes","sethome","home","delhome","spawn","setspawn","tpa","tpahere","tpaccept","tpdeny","back")) {
+        for (String name : List.of("homes","sethome","home","delhome","spawn","setspawn","tp","tpa","tpahere","tpaccept","tpdeny","back")) {
             PluginCommand command = getCommand(name);
             if (command != null) { command.setExecutor(this); command.setTabCompleter(this); }
         }
@@ -215,7 +215,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
             }
             case "spawn" -> { if (!allowed(p)) break; if (spawn == null) send(p, "&cSpawn is not set."); else teleport(p, spawn, "&aTeleported to spawn."); }
             case "setspawn" -> { if (!p.hasPermission("smp.admin")) { send(p, "&cAdmin only."); break; } spawn = p.getLocation().clone(); saveSpawn(); send(p, "&aSpawn location saved."); }
-            case "tpa", "tpahere" -> {
+            case "tp", "tpa", "tpahere" -> {
                 if (!allowed(p)) break;
                 if (args.length != 1) { send(p, "&eUsage: /" + c + " <player>"); break; }
                 Player target = Bukkit.getPlayerExact(args[0]);
