@@ -169,7 +169,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
             p.sendMessage(Component.text("  " + name + "  ", NamedTextColor.WHITE)
                     .append(button("Teleport", "/home " + name, NamedTextColor.GREEN, "Teleport to " + name))
                     .append(Component.text(" "))
-                    .append(button("Rename", "/home rename " + name + " ", NamedTextColor.YELLOW, "Click, then type the new name"))
+                    .append(Component.text("[Rename]", NamedTextColor.YELLOW, TextDecoration.BOLD).clickEvent(ClickEvent.suggestCommand("/home rename " + name + " ")).hoverEvent(HoverEvent.showText(Component.text("Click, then type the new name"))))
                     .append(Component.text(" "))
                     .append(button("Delete", "/home delete " + name, NamedTextColor.RED, "Delete this home")));
         }
