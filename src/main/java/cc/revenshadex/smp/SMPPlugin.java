@@ -5,6 +5,13 @@ import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import net.kyori.adventure.text.format.TextDecoration;
+import io.papermc.paper.dialog.Dialog;
+import io.papermc.paper.registry.data.dialog.ActionButton;
+import io.papermc.paper.registry.data.dialog.DialogBase;
+import io.papermc.paper.registry.data.dialog.body.DialogBody;
+import io.papermc.paper.registry.data.dialog.action.DialogAction;
+import io.papermc.paper.registry.data.dialog.input.DialogInput;
+import io.papermc.paper.registry.data.dialog.type.DialogType;
 import org.bukkit.Bukkit;
 import org.bukkit.Location;
 import org.bukkit.World;
@@ -159,20 +166,64 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
         }.runTaskTimer(this, 0L, 20L);
     }
 
+    private ActionButton dialogButton(String label, String command, String tooltip) {
+        return ActionButton.builder(Component.text(label, NamedTextColor.WHITE))
+                .tooltip(Component.text(tooltip))
+                .action(DialogAction.commandTemplate(command))
+                .build();
+    }
+
     private void showHomes(Player p) {
         Map<String, Location> map = homes.getOrDefault(p.getUniqueId(), Map.of());
-        send(p, "&6&lYour Homes &8(" + map.size() + "/" + getConfig().getInt("homes.max-per-player", 5) + ")");
-        p.sendMessage(Component.text("[＋ Create home]", NamedTextColor.GREEN, TextDecoration.BOLD).clickEvent(ClickEvent.suggestCommand("/sethome ")).hoverEvent(HoverEvent.showText(Component.text("Click, then enter a home name"))));
-        if (map.isEmpty()) { send(p, "&7No homes saved yet."); return; }
-        for (var entry : map.entrySet()) {
-            String name = entry.getKey();
-            p.sendMessage(Component.text("  " + name + "  ", NamedTextColor.WHITE)
-                    .append(button("Teleport", "/home " + name, NamedTextColor.GREEN, "Teleport to " + name))
-                    .append(Component.text(" "))
-                    .append(Component.text("[Rename]", NamedTextColor.YELLOW, TextDecoration.BOLD).clickEvent(ClickEvent.suggestCommand("/home rename " + name + " ")).hoverEvent(HoverEvent.showText(Component.text("Click, then type the new name"))))
-                    .append(Component.text(" "))
-                    .append(button("Delete", "/home delete " + name, NamedTextColor.RED, "Delete this home")));
+        int limit = getConfig().getInt("homes.max-per-player", 5);
+
+        List<DialogInput> inputs = List.of(
+                DialogInput.text("new_home", 200, Component.text("New home name"), true, "", 20, null),
+                DialogInput.text("rename_to", 200, Component.text("Rename selected home to"), true, "", 20, null)
+        );
+
+        List<ActionButton> buttons = new ArrayList<>();
+        buttons.add(dialogButton("＋ Create Home", "sethome $(new_home)", "Save your current location as a home."));
+        for (String name : map.keySet().stream().sorted().toList()) {
+            buttons.add(dialogButton("⌂ " + name, "home " + name, "Teleport to " + name));
+            buttons.add(dialogButton("Rename: " + name, "home rename " + name + " $(rename_to)", "Rename this home using the field above."));
+            buttons.add(dialogButton("Delete: " + name, "home delete " + name, "Permanently delete this home."));
         }
+
+        if (buttons.isEmpty()) {
+            buttons.add(dialogButton("Close", "minecraft:dialog", "Close this menu."));
+        }
+
+        Dialog dialog = Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(Component.text("SMP • Home Manager", NamedTextColor.DARK_RED))
+                        .body(List.of(DialogBody.plainMessage(Component.text(
+                                "Manage your saved locations. Homes: " + map.size() + "/" + limit,
+                                NamedTextColor.GRAY
+                        ))))
+                        .inputs(inputs)
+                        .canCloseWithEscape(true)
+                        .build())
+                .type(DialogType.multiAction(buttons, null, 2))
+        );
+        p.showDialog(dialog);
+    }
+
+    private void showTeleportRequest(Player target, Player requester, boolean here) {
+        String description = requester.getName() + (here
+                ? " wants you to teleport to them."
+                : " wants to teleport to you.");
+        List<ActionButton> buttons = List.of(
+                dialogButton("Accept", "tpaccept", "Accept this teleport request."),
+                dialogButton("Deny", "tpdeny", "Decline this teleport request.")
+        );
+        Dialog dialog = Dialog.create(builder -> builder.empty()
+                .base(DialogBase.builder(Component.text("Teleport Request", NamedTextColor.DARK_RED))
+                        .body(List.of(DialogBody.plainMessage(Component.text(description, NamedTextColor.GRAY))))
+                        .canCloseWithEscape(true)
+                        .build())
+                .type(DialogType.multiAction(buttons, null, 2))
+        );
+        target.showDialog(dialog);
     }
 
     private boolean validName(String name) { return name.matches("[a-zA-Z0-9_-]{1,20}"); }
@@ -222,10 +273,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
                 if (target == null || target.equals(p)) { send(p, "&cPlayer not found."); break; }
                 requests.put(target.getUniqueId(), new TeleportRequest(p.getUniqueId(), c.equals("tpahere"), System.currentTimeMillis()));
                 send(p, "&aTeleport request sent to " + target.getName() + ".");
-                target.sendMessage(Component.text(p.getName() + (!c.equals("tpahere") ? " wants to teleport to you. " : " wants you to teleport to them. "), NamedTextColor.YELLOW)
-                        .append(button("Accept", "/tpaccept " + p.getName(), NamedTextColor.GREEN, "Accept request"))
-                        .append(Component.text(" "))
-                        .append(button("Deny", "/tpdeny " + p.getName(), NamedTextColor.RED, "Deny request")));
+                showTeleportRequest(target, p, c.equals("tpahere"));
             }
             case "tpaccept", "tpdeny" -> {
                 TeleportRequest req = requests.get(p.getUniqueId());
