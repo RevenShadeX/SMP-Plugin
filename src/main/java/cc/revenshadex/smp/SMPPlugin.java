@@ -184,8 +184,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
         }
         List<ActionButton> buttons = new ArrayList<>();
         for (String name : map.keySet().stream().sorted().toList()) {
-            buttons.add(dialogButton("Teleport: " + name, "home " + name, "Teleport to " + name + "."));
-            buttons.add(dialogButton("Manage: " + name, "home manage " + name, "Rename or delete " + name + "."));
+            buttons.add(dialogButton("Home: " + name, "home manage " + name, "Open options for " + name + "."));
         }
         buttons.add(dialogButton("Create Home", "sethome", "Save your current location as a new home."));
         buttons.add(dialogButton("Close", "home close", "Close this menu."));
@@ -226,6 +225,7 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
             return;
         }
         List<ActionButton> buttons = List.of(
+                dialogButton("Teleport to Home", "home " + homeName, "Teleport to " + homeName + "."),
                 dialogButton("Rename Home", "home renameprompt " + homeName, "Change this home's name."),
                 dialogButton("Delete Home", "home deleteconfirm " + homeName, "Permanently delete this home."),
                 dialogButton("Back to Homes", "homes", "Return to your saved homes.")
