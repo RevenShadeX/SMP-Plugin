@@ -1,6 +1,7 @@
 package cc.revenshadex.smp;
 
 import net.kyori.adventure.text.Component;
+import net.kyori.adventure.text.event.ClickEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
@@ -156,9 +157,12 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
     }
 
     private ActionButton dialogButton(String label, String command, String tooltip) {
+        DialogAction action = command.contains("$(")
+                ? DialogAction.commandTemplate(command)
+                : DialogAction.staticAction(ClickEvent.runCommand("/" + command));
         return ActionButton.builder(Component.text(label, NamedTextColor.WHITE))
                 .tooltip(Component.text(tooltip))
-                .action(DialogAction.commandTemplate(command))
+                .action(action)
                 .build();
     }
 
@@ -167,8 +171,8 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
         int limit = getConfig().getInt("homes.max-per-player", 5);
 
         List<DialogInput> inputs = List.of(
-                DialogInput.text("new_home", 200, Component.text("New home name"), true, "", 20, null),
-                DialogInput.text("rename_to", 200, Component.text("Rename selected home to"), true, "", 20, null)
+                DialogInput.text("new_home", 200, Component.text("New home name"), false, "", 20, null),
+                DialogInput.text("rename_to", 200, Component.text("Rename selected home to"), false, "", 20, null)
         );
 
         List<ActionButton> buttons = new ArrayList<>();
@@ -177,10 +181,6 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
             buttons.add(dialogButton("⌂ " + name, "home " + name, "Teleport to " + name));
             buttons.add(dialogButton("Rename: " + name, "home rename " + name + " $(rename_to)", "Rename this home using the field above."));
             buttons.add(dialogButton("Delete: " + name, "home delete " + name, "Permanently delete this home."));
-        }
-
-        if (buttons.isEmpty()) {
-            buttons.add(dialogButton("Close", "minecraft:dialog", "Close this menu."));
         }
 
         Dialog dialog = Dialog.create(builder -> builder.empty()
