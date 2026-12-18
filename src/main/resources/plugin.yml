@@ -3,10 +3,10 @@ version: 1.0.0
 main: cc.revenshadex.smp.SMPPlugin
 api-version: '1.21.11'
 author: RevenShadeX
-description: Homes, teleport requests, spawn and combat-tag protection with clickable chat controls.
+description: Homes, teleport requests, spawn and combat-tag protection with native Minecraft dialog menus.
 commands:
   homes:
-    description: Open your clickable home manager.
+    description: Open your native Minecraft home manager dialog.
     usage: /homes
     aliases: [homelist]
   sethome:
