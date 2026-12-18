@@ -6,15 +6,15 @@ author: RevenShadeX
 description: Homes, teleport requests, spawn and combat-tag protection with native Minecraft dialog menus.
 commands:
   homes:
-    description: Open your native Minecraft home manager dialog.
+    description: Open your home inventory menu.
     usage: /homes
     aliases: [homelist]
   sethome:
-    description: Create a home.
+    description: Open the create-home name dialog or create a named home.
     usage: /sethome [name]
   home:
-    description: Open home manager or use a home.
-    usage: /home [name|rename|delete]
+    description: Teleport to a named home or open the home list.
+    usage: /home <name> | /home [rename|delete]
   delhome:
     description: Delete a home.
     usage: /delhome <name>
