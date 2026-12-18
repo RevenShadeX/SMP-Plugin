@@ -1,0 +1,51 @@
+name: SMP-Plugin
+version: 1.0.0
+main: cc.revenshadex.smp.SMPPlugin
+api-version: '1.21.11'
+author: RevenShadeX
+description: Homes, teleport requests, spawn and combat-tag protection with clickable chat controls.
+commands:
+  homes:
+    description: Open your clickable home manager.
+    usage: /homes
+    aliases: [homelist]
+  sethome:
+    description: Create a home.
+    usage: /sethome [name]
+  home:
+    description: Open home manager or use a home.
+    usage: /home [name|rename|delete]
+  delhome:
+    description: Delete a home.
+    usage: /delhome <name>
+  spawn:
+    description: Teleport to spawn.
+    usage: /spawn
+  setspawn:
+    description: Set server spawn.
+    usage: /setspawn
+  tpa:
+    description: Request to teleport to a player.
+    usage: /tpa <player>
+  tpahere:
+    description: Ask a player to teleport to you.
+    usage: /tpahere <player>
+  tpaccept:
+    description: Accept a teleport request.
+    usage: /tpaccept [player]
+  tpdeny:
+    description: Deny a teleport request.
+    usage: /tpdeny [player]
+  back:
+    description: Return to your previous location.
+    usage: /back
+permissions:
+  smp.admin:
+    description: Administer SMP-Plugin.
+    default: op
+  smp.homes:
+    description: Use home commands.
+    default: true
+  smp.teleport:
+    description: Use teleport commands.
+    default: true
