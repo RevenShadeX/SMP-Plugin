@@ -24,6 +24,9 @@ commands:
   setspawn:
     description: Set server spawn.
     usage: /setspawn
+  tp:
+    description: Request to teleport to a player.
+    usage: /tp <player>
   tpa:
     description: Request to teleport to a player.
     usage: /tpa <player>
