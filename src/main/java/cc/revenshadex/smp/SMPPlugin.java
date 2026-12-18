@@ -1,10 +1,7 @@
 package cc.revenshadex.smp;
 
 import net.kyori.adventure.text.Component;
-import net.kyori.adventure.text.event.ClickEvent;
-import net.kyori.adventure.text.event.HoverEvent;
 import net.kyori.adventure.text.format.NamedTextColor;
-import net.kyori.adventure.text.format.TextDecoration;
 import io.papermc.paper.dialog.Dialog;
 import io.papermc.paper.registry.data.dialog.ActionButton;
 import io.papermc.paper.registry.data.dialog.DialogBase;
@@ -101,14 +98,6 @@ public final class SMPPlugin extends JavaPlugin implements Listener, CommandExec
         return Component.text("§8[§cSMP§8] §r" + text.replace("&", "§"));
     }
     private void send(Player p, String text) { p.sendMessage(msg(text)); }
-    private Component button(String label, String command, NamedTextColor color, String hover) {
-        return Component.text("[" + label + "]", color, TextDecoration.BOLD)
-                .clickEvent(ClickEvent.runCommand(command))
-                .hoverEvent(HoverEvent.showText(Component.text(hover)));
-    }
-    private void suggest(Player p, String label, String command, String hover) {
-        p.sendMessage(button(label, command, NamedTextColor.YELLOW, hover));
-    }
     private boolean allowed(Player p) {
         if (!p.hasPermission("smp.teleport")) { send(p, "&cYou do not have permission."); return false; }
         if (getConfig().getBoolean("combat.block-commands", true) && inCombat(p)) {
